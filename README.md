@@ -9,11 +9,13 @@ A minimal Home Assistant integration that does one thing: switch a Samsung TV (T
 
 Nothing else: no volume, sources, apps or art mode.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-With HACS: add this repository as a custom repository (type *Integration*), install *Samsung TV Power* and restart Home Assistant.
+In Home Assistant: *Settings > Marketplace*, add `https://github.com/bramnauta/samsung-tv-power-ha` as a custom repository and install *Samsung TV Power*. Or copy `custom_components/samsung_tv_power` to `custom_components` in your configuration folder and restart.
 
-By hand: copy `custom_components/samsung_tv_power` to `custom_components` in your Home Assistant configuration folder and restart.
+[![Start setting up Samsung TV Power in your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=samsung_tv_power)
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
