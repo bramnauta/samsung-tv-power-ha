@@ -1,0 +1,121 @@
+"""Talks to a Samsung TV (Tizen, 2016 and later) over the local network, and nothing more.
+
+Three things: the power state from the REST API on port 8001, on with Wake-on-LAN, and the power key over the remote control
+websocket on port 8002. The power key toggles, so it is only ever sent to a TV that the API has just said is on.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import socket
+
+import aiohttp
+
+API_URL = "http://{host}:8001/api/v2/"
+REMOTE_URL = "wss://{host}:8002/api/v2/channels/samsung.remote.control?name={name}"
+
+STATE_ON = "on"
+STATE_STANDBY = "standby"
+
+
+class TvError(Exception):
+    """The TV could not be reached, or it refused."""
+
+
+class SamsungTv:
+    """One TV. Every call opens its own connection: the TV drops idle ones anyway."""
+
+    def __init__(self, session: aiohttp.ClientSession, host: str, mac: str, name: str, token: str | None = None) -> None:
+        self._session = session
+        self.host = host
+        self.mac = mac
+        self.name = name
+        self.token = token
+
+    async def power_state(self, timeout: float = 2) -> str | None:
+        """'on', 'standby', or None when the TV does not answer."""
+        try:
+            async with self._session.get(API_URL.format(host=self.host), timeout=aiohttp.ClientTimeout(total=timeout)) as response:
+                info = await response.json(content_type=None)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            return None
+
+        state = (info.get("device") or {}).get("PowerState")
+
+        return state.lower() if isinstance(state, str) else None
+
+    async def info(self) -> dict:
+        """The device part of the API, for setting up."""
+        try:
+            async with self._session.get(API_URL.format(host=self.host), timeout=aiohttp.ClientTimeout(total=5)) as response:
+                return (await response.json(content_type=None)).get("device") or {}
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+            raise TvError(f"No answer from {self.host}") from error
+
+    def wake(self) -> None:
+        """Sends the Wake-on-LAN packet a few times, to the broadcast address."""
+        mac = bytes.fromhex(self.mac.replace(":", "").replace("-", ""))
+        packet = b"\xff" * 6 + mac * 16
+
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+
+            for _ in range(3):
+                sock.sendto(packet, ("255.255.255.255", 9))
+
+    async def pair(self, timeout: float = 60) -> str:
+        """Connects without a token: the TV asks on screen whether to allow it, and hands a token when allowed."""
+        async with self._connect(None, timeout) as connection:
+            data = await self._wait_connected(connection, timeout)
+
+        token = data.get("token")
+
+        if not token:
+            raise TvError("The TV gave no token")
+
+        self.token = token
+
+        return token
+
+    async def send_key(self, key: str) -> None:
+        """One key press on the remote control."""
+        async with self._connect(self.token, 10) as connection:
+            await self._wait_connected(connection, 10)
+            await connection.send_str(json.dumps({
+                "method": "ms.remote.control",
+                "params": {"Cmd": "Click", "DataOfCmd": key, "Option": "false", "TypeOfRemote": "SendRemoteKey"},
+            }))
+            # The TV handles the key only if the connection stays open a moment.
+            await asyncio.sleep(0.5)
+
+    def _connect(self, token: str | None, timeout: float):
+        name = base64.b64encode(self.name.encode()).decode()
+        url = REMOTE_URL.format(host=self.host, name=name) + (f"&token={token}" if token else "")
+
+        return self._session.ws_connect(url, ssl=False, timeout=aiohttp.ClientWSTimeout(ws_close=timeout), heartbeat=None)
+
+    @staticmethod
+    async def _wait_connected(connection: aiohttp.ClientWebSocketResponse, timeout: float) -> dict:
+        try:
+            async with asyncio.timeout(timeout):
+                async for message in connection:
+                    if message.type != aiohttp.WSMsgType.TEXT:
+                        break
+
+                    event = json.loads(message.data)
+
+                    if event.get("event") == "ms.channel.connect":
+                        return event.get("data") or {}
+
+                    if event.get("event") == "ms.channel.unauthorized":
+                        raise TvError("Not allowed on the TV")
+
+                    # The TV asked on screen whether to allow this client, and nobody answered (or the token is not for this one).
+                    if event.get("event") == "ms.channel.timeOut":
+                        raise TvError("Not allowed on the TV: allow it on screen")
+        except TimeoutError as error:
+            raise TvError("The TV did not answer in time") from error
+
+        raise TvError("The TV closed the connection")

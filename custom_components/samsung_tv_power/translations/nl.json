@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Samsung TV Power",
+        "description": "Alleen aan (Wake-on-LAN), uit (aan/uit-toets) en de status van de tv. Zet de tv aan voor je verdergaat.",
+        "data": {
+          "host": "IP-adres",
+          "name": "Naam",
+          "mac": "MAC-adres voor Wake-on-LAN (leeg = wifi-MAC die de tv opgeeft)"
+        }
+      },
+      "pair": {
+        "title": "Toestaan op de tv",
+        "description": "Druk op Verzenden. De tv vraagt dan op het scherm of Home Assistant TV Power mag verbinden: kies Toestaan (je hebt een minuut)."
+      }
+    },
+    "error": {
+      "cannot_connect": "De tv antwoordt niet. Staat hij aan en klopt het adres?",
+      "no_mac": "De tv gaf geen MAC-adres; vul het zelf in.",
+      "not_allowed": "Niet toegestaan op de tv. Probeer opnieuw en kies Toestaan."
+    },
+    "abort": {
+      "already_configured": "Deze tv is al toegevoegd."
+    }
+  }
+}

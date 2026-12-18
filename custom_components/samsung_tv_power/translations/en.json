@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Samsung TV Power",
+        "description": "Only on (Wake-on-LAN), off (power key) and the state of the TV. Switch the TV on before you go on.",
+        "data": {
+          "host": "IP address",
+          "name": "Name",
+          "mac": "MAC address for Wake-on-LAN (empty = the Wi-Fi MAC the TV reports)"
+        }
+      },
+      "pair": {
+        "title": "Allow on the TV",
+        "description": "Press Submit. The TV then asks on screen whether Home Assistant TV Power may connect: choose Allow (you have a minute)."
+      }
+    },
+    "error": {
+      "cannot_connect": "The TV does not answer. Is it on and is the address right?",
+      "no_mac": "The TV gave no MAC address; fill it in.",
+      "not_allowed": "Not allowed on the TV. Try again and choose Allow."
+    },
+    "abort": {
+      "already_configured": "This TV has already been added."
+    }
+  }
+}
