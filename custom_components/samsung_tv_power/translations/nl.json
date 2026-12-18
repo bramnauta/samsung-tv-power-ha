@@ -7,7 +7,7 @@
         "data": {
           "host": "IP-adres",
           "name": "Naam",
-          "mac": "MAC-adres voor Wake-on-LAN (leeg = wifi-MAC die de tv opgeeft)"
+          "mac": "MAC-adres voor Wake-on-LAN (leeg = het MAC-adres dat de tv opgeeft)"
         }
       },
       "pair": {

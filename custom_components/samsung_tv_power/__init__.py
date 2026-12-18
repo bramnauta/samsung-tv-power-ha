@@ -16,7 +16,7 @@ from .tv import SamsungTv
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [Platform.SWITCH]
 
 type SamsungTvPowerEntry = ConfigEntry[SamsungTv]
 

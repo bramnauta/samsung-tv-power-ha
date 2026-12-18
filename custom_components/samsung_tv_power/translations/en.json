@@ -7,7 +7,7 @@
         "data": {
           "host": "IP address",
           "name": "Name",
-          "mac": "MAC address for Wake-on-LAN (empty = the Wi-Fi MAC the TV reports)"
+          "mac": "MAC address for Wake-on-LAN (empty = the MAC address the TV reports)"
         }
       },
       "pair": {
