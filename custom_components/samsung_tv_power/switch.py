@@ -56,7 +56,8 @@ RECONNECT_TIME = 5
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SamsungTvPowerEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
-    async_add_entities([TvPower(entry.unique_id or entry.entry_id, entry.title, entry.runtime_data)])
+    if entry.runtime_data.frame is None:
+        async_add_entities([TvPower(entry.unique_id or entry.entry_id, entry.title, entry.runtime_data.tv)])
 
 
 class TvPower(SwitchEntity):

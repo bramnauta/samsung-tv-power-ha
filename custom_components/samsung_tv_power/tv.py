@@ -80,7 +80,7 @@ class SamsungTv:
     async def pair(self, timeout: float = 60) -> str:
         """Connects without a token: the TV asks on screen whether to allow it, and hands a token when allowed."""
         async with self._connect(None, timeout) as connection:
-            data = await self._wait_connected(connection, timeout)
+            data = await self.wait_connected(connection, timeout)
 
         token = data.get("token")
 
@@ -108,7 +108,7 @@ class SamsungTv:
             raise TvError(f"No remote control connection: {error or 'timed out'}") from error
 
         try:
-            data = await self._wait_connected(connection, CONNECT_TIME)
+            data = await self.wait_connected(connection, CONNECT_TIME)
 
             # Once allowed on screen, the TV hands a new token. Connecting with the old one brings the question back every time.
             if (token := data.get("token")) and str(token) != str(self.token):
@@ -149,7 +149,7 @@ class SamsungTv:
         return self._session.ws_connect(url, ssl=False, timeout=aiohttp.ClientWSTimeout(ws_close=timeout), heartbeat=None)
 
     @staticmethod
-    async def _wait_connected(connection: aiohttp.ClientWebSocketResponse, timeout: float) -> dict:
+    async def wait_connected(connection: aiohttp.ClientWebSocketResponse, timeout: float) -> dict:
         try:
             async with asyncio.timeout(timeout):
                 async for message in connection:

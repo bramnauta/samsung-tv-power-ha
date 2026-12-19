@@ -1,7 +1,8 @@
-"""Adding a TV: its address, then allowing Home Assistant on the TV's screen."""
+"""Adding a TV: its address, then allowing Home Assistant on the TV's screen. A Frame is recognised and gets its own step."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -10,7 +11,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_MAC, CONF_NAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_TOKEN, DOMAIN
+from .const import CONF_KIND, CONF_TOKEN, DOMAIN, KIND_FRAME
+from .frame import IpControl
 from .tv import SamsungTv, TvError
 
 CLIENT_NAME = "Home Assistant TV Power"
@@ -46,6 +48,11 @@ class SamsungTvPowerConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._title = user_input[CONF_NAME]
                     self._data = {CONF_HOST: user_input[CONF_HOST], CONF_MAC: mac, CONF_NAME: CLIENT_NAME}
 
+                    if str(info.get("FrameTVSupport")).lower() == "true":
+                        self._data[CONF_KIND] = KIND_FRAME
+
+                        return await self.async_step_pair_frame()
+
                     return await self.async_step_pair()
 
         return self.async_show_form(
@@ -76,3 +83,36 @@ class SamsungTvPowerConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(title=self._title, data={**self._data, CONF_TOKEN: token})
 
         return self.async_show_form(step_id="pair", errors=errors)
+
+    async def async_step_pair_frame(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The Frame must show a normal picture: in art mode it does not ask."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            if (token := await self._async_pair_control(self._data[CONF_HOST], errors)) is not None:
+                return self.async_create_entry(title=self._title, data={**self._data, CONF_TOKEN: token})
+
+        return self.async_show_form(step_id="pair_frame", errors=errors)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The Frame no longer accepts the token of IP Control."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            entry = self._get_reauth_entry()
+
+            if (token := await self._async_pair_control(entry.data[CONF_HOST], errors)) is not None:
+                return self.async_update_reload_and_abort(entry, data_updates={CONF_TOKEN: token})
+
+        return self.async_show_form(step_id="reauth_confirm", errors=errors)
+
+    async def _async_pair_control(self, host: str, errors: dict[str, str]) -> str | None:
+        try:
+            return await IpControl(async_get_clientsession(self.hass, verify_ssl=False), host).pair()
+        except TvError:
+            errors["base"] = "frame_not_allowed"
+
+            return None

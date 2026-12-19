@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Samsung TV Power",
-        "description": "Only on (Wake-on-LAN), off (power key) and the state of the TV. Switch the TV on before you go on.",
+        "description": "Switches the TV over the local network. Switch it on before you go on; a Frame has to show a normal picture, no art.",
         "data": {
           "host": "IP address",
           "name": "Name",
@@ -13,15 +13,25 @@
       "pair": {
         "title": "Allow on the TV",
         "description": "Press Submit. The TV then asks on screen whether Home Assistant TV Power may connect: choose Allow (you have a minute)."
+      },
+      "pair_frame": {
+        "title": "Allow on the Frame",
+        "description": "Switch on IP Remote first on the TV: Settings > All Settings > Connection > Network > Expert Settings. Then press Submit while the TV shows a normal picture (no art), and choose Allow on the TV (you have a minute)."
+      },
+      "reauth_confirm": {
+        "title": "Allow on the Frame again",
+        "description": "Switch on IP Remote first on the TV: Settings > All Settings > Connection > Network > Expert Settings. Then press Submit while the TV shows a normal picture (no art), and choose Allow on the TV (you have a minute)."
       }
     },
     "error": {
       "cannot_connect": "The TV does not answer. Is it on and is the address right?",
       "no_mac": "The TV gave no MAC address; fill it in.",
-      "not_allowed": "Not allowed on the TV. Try again and choose Allow."
+      "not_allowed": "Not allowed on the TV. Try again and choose Allow.",
+      "frame_not_allowed": "Not allowed on the Frame. Is IP Remote on, does the TV show a normal picture, and did you choose Allow?"
     },
     "abort": {
-      "already_configured": "This TV has already been added."
+      "already_configured": "This TV has already been added.",
+      "reauth_successful": "The TV accepts Home Assistant again."
     }
   }
 }

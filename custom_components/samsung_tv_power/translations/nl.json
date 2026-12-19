@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Samsung TV Power",
-        "description": "Alleen aan (Wake-on-LAN), uit (aan/uit-toets) en de status van de tv. Zet de tv aan voor je verdergaat.",
+        "description": "Schakelt de tv via het eigen netwerk. Zet hem aan voor je verdergaat; een Frame moet gewoon beeld tonen, geen kunst.",
         "data": {
           "host": "IP-adres",
           "name": "Naam",
@@ -13,15 +13,25 @@
       "pair": {
         "title": "Toestaan op de tv",
         "description": "Druk op Verzenden. De tv vraagt dan op het scherm of Home Assistant TV Power mag verbinden: kies Toestaan (je hebt een minuut)."
+      },
+      "pair_frame": {
+        "title": "Toestaan op de Frame",
+        "description": "Zet eerst IP Remote aan op de tv: Instellingen > Alle instellingen > Verbinding > Netwerk > Expertinstellingen. Druk daarna op Verzenden terwijl de tv gewoon beeld toont (geen kunst), en kies Toestaan op de tv (je hebt een minuut)."
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw toestaan op de Frame",
+        "description": "Zet eerst IP Remote aan op de tv: Instellingen > Alle instellingen > Verbinding > Netwerk > Expertinstellingen. Druk daarna op Verzenden terwijl de tv gewoon beeld toont (geen kunst), en kies Toestaan op de tv (je hebt een minuut)."
       }
     },
     "error": {
       "cannot_connect": "De tv antwoordt niet. Staat hij aan en klopt het adres?",
       "no_mac": "De tv gaf geen MAC-adres; vul het zelf in.",
-      "not_allowed": "Niet toegestaan op de tv. Probeer opnieuw en kies Toestaan."
+      "not_allowed": "Niet toegestaan op de tv. Probeer opnieuw en kies Toestaan.",
+      "frame_not_allowed": "Niet toegestaan op de Frame. Staat IP Remote aan, toont de tv gewoon beeld en heb je Toestaan gekozen?"
     },
     "abort": {
-      "already_configured": "Deze tv is al toegevoegd."
+      "already_configured": "Deze tv is al toegevoegd.",
+      "reauth_successful": "De tv accepteert Home Assistant weer."
     }
   }
 }
