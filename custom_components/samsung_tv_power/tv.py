@@ -1,7 +1,7 @@
 """Talks to a Samsung TV (Tizen, 2016 and later) over the local network, and nothing more.
 
 Three things: the power state from the REST API on port 8001, on with Wake-on-LAN, and the power key over the remote control
-websocket on port 8002. The power key toggles, so it is only ever sent to a TV that the API has just said is on.
+websocket on port 8002. The power key toggles, so it only goes over a connection that is already open, right after asking the state.
 """
 
 from __future__ import annotations
@@ -20,12 +20,20 @@ STATE_ON = "on"
 STATE_STANDBY = "standby"
 
 
+# How long the TV may take to accept the remote control connection.
+CONNECT_TIME = 40
+
+
 class TvError(Exception):
     """The TV could not be reached, or it refused."""
 
 
+class TvNotAllowed(TvError):
+    """The TV does not allow this client: trying again only brings the question back on its screen."""
+
+
 class SamsungTv:
-    """One TV. Every call opens its own connection: the TV drops idle ones anyway."""
+    """One TV."""
 
     def __init__(self, session: aiohttp.ClientSession, host: str, mac: str, name: str, token: str | None = None) -> None:
         self._session = session
@@ -33,6 +41,7 @@ class SamsungTv:
         self.mac = mac
         self.name = name
         self.token = token
+        self._remote: aiohttp.ClientWebSocketResponse | None = None
 
     async def power_state(self, timeout: float = 2) -> str | None:
         """'on', 'standby', or None when the TV does not answer."""
@@ -79,16 +88,48 @@ class SamsungTv:
 
         return token
 
+    @property
+    def remote_ready(self) -> bool:
+        """Whether a key can be sent right now, without connecting first."""
+        return self._remote is not None and not self._remote.closed
+
+    async def hold_remote(self) -> None:
+        """
+        Connects the remote control and keeps it open until the TV closes it. Connecting can take the TV ten seconds and more, far
+        too long for a key that toggles: by the time it arrives the TV may be the other way round. An open connection has no delay.
+        """
+        try:
+            async with asyncio.timeout(CONNECT_TIME):
+                connection = await self._connect(self.token, 2)
+        except (aiohttp.ClientError, OSError, TimeoutError) as error:
+            raise TvError(f"No remote control connection: {error or 'timed out'}") from error
+
+        try:
+            await self._wait_connected(connection, CONNECT_TIME)
+            self._remote = connection
+
+            async for _ in connection:
+                pass
+        except (aiohttp.ClientError, OSError) as error:
+            raise TvError(f"Remote control connection lost: {error}") from error
+        finally:
+            if self._remote is connection:
+                self._remote = None
+
+            await connection.close()
+
     async def send_key(self, key: str) -> None:
-        """One key press on the remote control."""
-        async with self._connect(self.token, 10) as connection:
-            await self._wait_connected(connection, 10)
+        """One key press, only over a connection that is already open."""
+        if (connection := self._remote) is None or connection.closed:
+            raise TvError("The remote control is not connected")
+
+        try:
             await connection.send_str(json.dumps({
                 "method": "ms.remote.control",
                 "params": {"Cmd": "Click", "DataOfCmd": key, "Option": "false", "TypeOfRemote": "SendRemoteKey"},
             }))
-            # The TV handles the key only if the connection stays open a moment.
-            await asyncio.sleep(0.5)
+        except (aiohttp.ClientError, OSError) as error:
+            raise TvError(f"The key was not sent: {error}") from error
 
     def _connect(self, token: str | None, timeout: float):
         name = base64.b64encode(self.name.encode()).decode()
@@ -110,11 +151,11 @@ class SamsungTv:
                         return event.get("data") or {}
 
                     if event.get("event") == "ms.channel.unauthorized":
-                        raise TvError("Not allowed on the TV")
+                        raise TvNotAllowed("Not allowed on the TV")
 
                     # The TV asked on screen whether to allow this client, and nobody answered (or the token is not for this one).
                     if event.get("event") == "ms.channel.timeOut":
-                        raise TvError("Not allowed on the TV: allow it on screen")
+                        raise TvNotAllowed("Not allowed on the TV: allow it on screen")
         except TimeoutError as error:
             raise TvError("The TV did not answer in time") from error
 

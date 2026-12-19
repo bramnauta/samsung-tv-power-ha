@@ -3,9 +3,9 @@
 A minimal Home Assistant integration that does one thing: switch a Samsung TV (Tizen, 2016 and later) on and off, locally and without the Samsung cloud, with a state you can trust.
 
 - **State**: every half second it reads `PowerState` from the TV's own API (`http://<tv>:8001/api/v2/`): `on` is on, `standby` is off. A TV that was on and stops answering stays on for 10 seconds and then becomes *unknown*, never *off* (that may be the network). A TV that was off and does not answer is off: a few seconds after going to standby, it leaves the network.
-- **On**: the power key when the TV still answers with `standby` (just switched off), otherwise Wake-on-LAN. Never when the TV is on. A TV takes about 30 seconds after waking before its API says `on`, so after this command the switch is on at once; if the TV has not said `on` after 45 seconds, the switch shows what the TV says again.
-- **Off**: the power key (`KEY_POWER`) over the remote control websocket on port 8002, only when the TV has just said it is on, and only once. The power key toggles; this way off never turns the TV on. Off during a pending on waits until the TV is on.
-- A command waits for the previous one to finish, so the last command always wins.
+- **On**: Wake-on-LAN, repeated every 2 seconds until the TV says it is on.
+- **Off**: the power key (`KEY_POWER`) over the remote control websocket on port 8002. That key toggles, so it only goes out over a connection that is already open, right after the TV said it is on. Connecting can take a TV over ten seconds, so the connection stays open while the TV is on. Off waits 2 seconds first: a receiver that goes off may already take the TV along over HDMI-CEC.
+- Both show at once and are carried out in the background. If the TV does not follow (60 seconds for on, 45 for off), the switch shows what the TV says again. A new command replaces the one under way, so the last command always wins.
 - Switched on with its own remote, the TV shows as on once its API says so: about 30 seconds.
 
 Nothing else: no volume, sources, apps or art mode.
