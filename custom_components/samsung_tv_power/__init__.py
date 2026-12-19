@@ -30,6 +30,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SamsungTvPowerEntry) -> 
         entry.data[CONF_NAME],
         entry.data[CONF_TOKEN],
     )
+    entry.runtime_data.on_token = lambda token: hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_TOKEN: token})
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

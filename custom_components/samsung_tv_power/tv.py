@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from collections.abc import Callable
 import json
 import socket
 
@@ -20,7 +21,7 @@ STATE_ON = "on"
 STATE_STANDBY = "standby"
 
 
-# How long the TV may take to accept the remote control connection.
+# How long the TV may take to accept the remote control connection, including someone allowing it on screen.
 CONNECT_TIME = 40
 
 
@@ -41,6 +42,8 @@ class SamsungTv:
         self.mac = mac
         self.name = name
         self.token = token
+        # Called with a new token, which has to be kept.
+        self.on_token: Callable[[str], None] | None = None
         self._remote: aiohttp.ClientWebSocketResponse | None = None
 
     async def power_state(self, timeout: float = 2) -> str | None:
@@ -95,8 +98,8 @@ class SamsungTv:
 
     async def hold_remote(self) -> None:
         """
-        Connects the remote control and keeps it open until the TV closes it. Connecting can take the TV ten seconds and more, far
-        too long for a key that toggles: by the time it arrives the TV may be the other way round. An open connection has no delay.
+        Connects the remote control and keeps it open until the TV closes it. Connecting can take long (certainly when the TV asks on
+        screen whether to allow it), too long for a key that toggles: the TV may be the other way round by the time it arrives.
         """
         try:
             async with asyncio.timeout(CONNECT_TIME):
@@ -105,7 +108,15 @@ class SamsungTv:
             raise TvError(f"No remote control connection: {error or 'timed out'}") from error
 
         try:
-            await self._wait_connected(connection, CONNECT_TIME)
+            data = await self._wait_connected(connection, CONNECT_TIME)
+
+            # Once allowed on screen, the TV hands a new token. Connecting with the old one brings the question back every time.
+            if (token := data.get("token")) and str(token) != str(self.token):
+                self.token = str(token)
+
+                if self.on_token is not None:
+                    self.on_token(self.token)
+
             self._remote = connection
 
             async for _ in connection:
@@ -157,6 +168,6 @@ class SamsungTv:
                     if event.get("event") == "ms.channel.timeOut":
                         raise TvNotAllowed("Not allowed on the TV: allow it on screen")
         except TimeoutError as error:
-            raise TvError("The TV did not answer in time") from error
+            raise TvNotAllowed("The TV did not answer in time: allow it on screen") from error
 
         raise TvError("The TV closed the connection")

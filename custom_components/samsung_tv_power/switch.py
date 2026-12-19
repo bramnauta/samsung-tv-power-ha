@@ -6,8 +6,8 @@ the one under way, so the last one always wins.
 
 On is Wake-on-LAN, repeated until the TV says it is on: a TV that has just gone off misses the first ones, and a TV that is on
 ignores them. Off is the power key, which toggles. So that key only goes out over a connection that is already open, right after the
-TV said it is on. The connection is kept open while the TV is on, because making one can take over ten seconds, and something else
-(the receiver, over HDMI-CEC) may have switched the TV by then.
+TV said it is on. The connection is kept open while the TV is on, because making one can take long, and something else (the
+receiver, over HDMI-CEC) may have switched the TV by then.
 """
 
 from __future__ import annotations
@@ -136,6 +136,9 @@ class TvPower(SwitchEntity):
         """The remote control is connected from the moment the TV is on until it no longer answers."""
         running = self._remote is not None and not self._remote.done()
 
+        if self._power != STATE_ON:
+            self._not_allowed = False
+
         if answer == STATE_ON and not running and not self._not_allowed:
             self._remote = self.hass.async_create_background_task(self._async_hold_remote(), f"{self.entity_id} remote control")
         elif running and answer is None and time.monotonic() - self._last_answer > MISSING_GRACE:
@@ -145,8 +148,9 @@ class TvPower(SwitchEntity):
         try:
             await self._tv.hold_remote()
         except TvNotAllowed as error:
+            # Not again until the TV has been off or must go off: every try puts the question back on its screen.
             self._not_allowed = True
-            _LOGGER.error("%s cannot be switched off: %s. Add the integration again to allow it on the TV", self.entity_id, error)
+            _LOGGER.warning("%s cannot be switched off: %s", self.entity_id, error)
         except TvError as error:
             _LOGGER.debug("%s: %s", self.entity_id, error)
 
@@ -178,6 +182,7 @@ class TvPower(SwitchEntity):
         self._start(STATE_ON, self._async_switch_on)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
+        self._not_allowed = False
         self._start(STATE_STANDBY, self._async_switch_off)
 
     async def _async_switch_on(self) -> bool:
