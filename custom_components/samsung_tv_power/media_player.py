@@ -50,6 +50,7 @@ COMMAND_TIME = 20
 WAKE_TIME = 90
 
 WAKE_INTERVAL = 2
+POWER_ON_INTERVAL = 5
 REPEAT_INTERVAL = 4
 
 # A Frame that wakes can still go to art by itself: what was asked has to stay for a moment.
@@ -274,7 +275,7 @@ class FramePlayer(MediaPlayerEntity):
         send: Callable[[], Awaitable[None]] = self._frame.show_art if wanted == ART else lambda: self._frame.select(wanted)
         started = time.monotonic()
         deadline = started + (COMMAND_TIME if self._power == STATE_ON else WAKE_TIME)
-        next_wake = next_send = 0.0
+        next_wake = next_power_on = next_send = 0.0
         shown_since: float | None = None
 
         try:
@@ -285,6 +286,11 @@ class FramePlayer(MediaPlayerEntity):
                     if now >= next_wake:
                         next_wake = now + WAKE_INTERVAL
                         await self.hass.async_add_executor_job(self._frame.tv.wake)
+
+                    # In standby it stays on the network for a while, and ignores Wake-on-LAN.
+                    if self._power not in (OFF, UNKNOWN) and self._control_allowed and now >= next_power_on:
+                        next_power_on = now + POWER_ON_INTERVAL
+                        await self._async_power_on()
                 elif self._shows == wanted:
                     shown_since = shown_since or now
 
@@ -311,6 +317,14 @@ class FramePlayer(MediaPlayerEntity):
                 self._command_done = True
 
         raise HomeAssistantError(f"{self.entity_id} did not do it: the TV does not say it shows {wanted}")
+
+    async def _async_power_on(self) -> None:
+        try:
+            await self._control.power_on()
+        except TvNotAllowed as error:
+            self._not_allowed(error)
+        except TvError as error:
+            _LOGGER.debug("%s: %s", self.entity_id, error)
 
     # The volume.
 
@@ -341,7 +355,7 @@ class FramePlayer(MediaPlayerEntity):
     @callback
     def _not_allowed(self, error: TvError) -> None:
         self._control_allowed = False
-        _LOGGER.warning("The volume of %s cannot be used: %s", self.entity_id, error)
+        _LOGGER.warning("IP Control of %s cannot be used: %s", self.entity_id, error)
         self._entry.async_start_reauth(self.hass)
 
     async def _async_volume_command(self, command: Callable[[], Awaitable[None]]) -> None:

@@ -4,7 +4,8 @@ Three channels of the TV itself, none of which needs the Samsung cloud:
 
 - the quick settings (websocket, port 8002) list the inputs, say which one is on screen, and switch to one;
 - the art channel (websocket, port 8002) says whether art is shown, pushes changes, and switches to art;
-- IP Control (JSON-RPC, port 1516) has the volume. It needs a token, which the TV hands after a question on its screen.
+- IP Control (JSON-RPC, port 1516) has the volume, and switches on a TV that is in standby but still on the network, which ignores
+  Wake-on-LAN. It needs a token, which the TV hands after a question on its screen.
 
 The websockets need no token, but the TV only lets clients in from its own subnet. IP Control could switch art mode as well; that is
 left alone on purpose, because it is known to break art mode on some firmware.
@@ -46,6 +47,9 @@ ART_INTERVAL = 30
 
 # A channel that says nothing for this long is dead, whatever the socket says.
 SILENCE_TIME = 10
+
+# Right after the TV says it shows art, its list can still name the input from before.
+ART_SETTLE_TIME = 3
 
 CONNECT_TIME = 10
 RECONNECT_TIME = 3
@@ -106,6 +110,7 @@ class FrameTv:
         self.current: Source | None = None
         self._sources_at: float | None = None
         self._art_asked_at = float("-inf")
+        self._art_since = float("-inf")
         self._sockets: dict[str, aiohttp.ClientWebSocketResponse] = {}
         self._tasks: list[asyncio.Task] = []
         # The last messages, for the diagnostics.
@@ -234,6 +239,9 @@ class FrameTv:
         if sources:
             self.sources = sources
 
+        if current is not None and self.art and time.monotonic() - self._art_since < ART_SETTLE_TIME:
+            current = None
+
         self.current = current
 
         if current is not None:
@@ -253,6 +261,7 @@ class FrameTv:
 
         if art:
             self.current = None
+            self._art_since = time.monotonic()
 
         self.on_change()
 
@@ -288,7 +297,7 @@ def _inner(text: str) -> dict | None:
 
 
 class IpControl:
-    """The volume of the TV, over its own JSON-RPC service. "IP Remote" has to be on in the network settings of the TV."""
+    """Power on and the volume, over the JSON-RPC service of the TV. "IP Remote" has to be on in the network settings of the TV."""
 
     def __init__(self, session: aiohttp.ClientSession, host: str, token: str | None = None) -> None:
         self._session = session
@@ -307,6 +316,10 @@ class IpControl:
         self._token = token
 
         return token
+
+    async def power_on(self) -> None:
+        """On, also when it is on already: this is no toggle."""
+        await self._call("powerControl", {"power": "powerOn"})
 
     async def volume(self) -> tuple[int | None, bool | None]:
         """The volume (0-100) and whether it is muted."""

@@ -25,11 +25,11 @@ Recognised when you add it. It only shows what the TV itself says:
 | `off` | sleeps |
 | unknown | was showing something and stopped answering, or does not say what it shows |
 
-- **On** selects the first HDMI input, **off** goes to art, and **select source** goes to an input or to art. A sleeping TV is woken with Wake-on-LAN first.
+- **On** selects the first HDMI input, **off** goes to art, and **select source** goes to an input or to art. A sleeping TV is woken first: with Wake-on-LAN, and over IP Control while it is in standby but still on the network (it ignores Wake-on-LAN then).
 - A command is done when the TV confirms it. Until then it is repeated; after 20 seconds (90 when it has to wake) it fails with an error. A new command replaces the one under way.
 - **Volume**: set, step and mute, read every 5 seconds while it is on.
 
-It uses three channels of the TV itself: the quick settings (inputs) and the art channel, both websockets on port 8002, and IP Control (volume) on port 1516. The websockets only let clients in from the subnet of the TV. Leaving art always goes by selecting an input: the "off" of the art channel ends on a settings page. Tried on a 2024 model (LS03D); other years may differ. If the state is not what the TV shows, download the diagnostics of the entry: they hold the last answer of every channel.
+It uses three channels of the TV itself: the quick settings (inputs) and the art channel, both websockets on port 8002, and IP Control (volume, and on from standby) on port 1516. The websockets only let clients in from the subnet of the TV. Leaving art always goes by selecting an input: the "off" of the art channel ends on a settings page. Tried on a 2024 model (LS03D); other years may differ. If the state is not what the TV shows, download the diagnostics of the entry: they hold the last answer of every channel.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
