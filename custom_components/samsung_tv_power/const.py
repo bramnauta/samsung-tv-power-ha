@@ -1,4 +1,4 @@
-"""Constants of Samsung TV Power."""
+"""Constants of Samsung TV Local."""
 
 DOMAIN = "samsung_tv_power"
 

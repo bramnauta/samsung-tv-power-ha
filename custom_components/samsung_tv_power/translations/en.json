@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Samsung TV Power",
+        "title": "Samsung TV Local",
         "description": "Switches the TV over the local network. Switch it on before you go on; a Frame has to show a normal picture, no art.",
         "data": {
           "host": "IP address",

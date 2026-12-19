@@ -1,6 +1,6 @@
 {
   "domain": "samsung_tv_power",
-  "name": "Samsung TV Power",
+  "name": "Samsung TV Local",
   "codeowners": [
     "@bramnauta"
   ],

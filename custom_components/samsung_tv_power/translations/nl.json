@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Samsung TV Power",
+        "title": "Samsung TV Local",
         "description": "Schakelt de tv via het eigen netwerk. Zet hem aan voor je verdergaat; een Frame moet gewoon beeld tonen, geen kunst.",
         "data": {
           "host": "IP-adres",

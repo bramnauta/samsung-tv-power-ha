@@ -1,4 +1,4 @@
-"""Samsung TV Power: switches a Samsung TV over the local network, with a state that comes from the TV itself.
+"""Samsung TV Local: switches a Samsung TV over the local network, with a state that comes from the TV itself.
 
 Most TVs get a switch: on with Wake-on-LAN, off with the power key, and the power state from the TV's own API. That key toggles, so it
 is only sent to a TV that has just said it is on; Wake-on-LAN does nothing to a TV that is on.
